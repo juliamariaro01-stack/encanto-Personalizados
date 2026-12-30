@@ -261,20 +261,10 @@ textarea{min-height:75px;resize:vertical}
     <label>WhatsApp</label>
     <input id="whatsapp" placeholder="(37) 99999-9999" type="tel">
 
-    <label>Produto</label>
-    <select id="produto" onchange="produtoSelecionado()">
-      <option value="">Selecione um produto</option>
-    </select>
-
-    <div class="grid2">
-      <div>
-        <label>Quantidade</label>
-        <input id="qtd" type="number" min="1" value="1" oninput="calcPedido()">
-      </div>
-      <div>
-        <label>Valor unitário</label>
-        <input id="valor" type="number" step="0.01" oninput="calcPedido()">
-      </div>
+    <label>Produtos do pedido</label>
+    <div id="itensPedido"></div>
+    <div class="actions">
+      <button type="button" class="btn2" onclick="adicionarItemPedido()">＋ Adicionar outro produto</button>
     </div>
 
     <div class="grid2">
@@ -343,6 +333,20 @@ textarea{min-height:75px;resize:vertical}
 
     <label>Categoria</label>
     <input id="pcat" placeholder="Ex.: Caixinhas">
+
+    <label>Tipo de cadastro</label>
+    <select id="ptipo" onchange="alternarKit()">
+      <option value="simples">Produto simples</option>
+      <option value="kit">Kit com vários modelos/produtos</option>
+    </select>
+    <div id="editorKit" style="display:none;margin:12px 0;padding:12px;border:1px solid #E4C8D3;border-radius:12px;background:#FFF8FB">
+      <b>📦 Itens que compõem este kit</b>
+      <p class="muted">Adicione os modelos de caixas ou outros produtos que fazem parte do kit e informe a quantidade de cada um.</p>
+      <div id="componentesKit"></div>
+      <div class="actions">
+        <button type="button" class="btn2" onclick="adicionarComponenteKit()">＋ Adicionar modelo ao kit</button>
+      </div>
+    </div>
 
     <label>Foto do produto</label>
     <input id="pfoto" type="file" accept="image/*" onchange="carregarFotoProduto(event)">
@@ -460,6 +464,10 @@ let editandoInsumo = null;
 
 let editando = null;
 let editandoProduto = null;
+let componentesKitTemp = [];
+let proximoComponenteKitId = 1;
+let itensPedido = [];
+let proximoItemPedidoId = 1;
 let fotoProdutoAtual = '';
 let filtroAtual = 'todos';
 
@@ -551,40 +559,104 @@ function filtrar(f){
   listarPedidos();
 }
 
-function produtoSelecionado(){
-  const id=Number(document.getElementById('produto').value);
-  const p=produtos.find(x=>x.id===id);
 
-  if(p){
-    document.getElementById('valor').value=Number(p.preco||0).toFixed(2);
-  }
+function novoItemPedido(produtoId='', qtd=1, valor=''){
+  return {uid:proximoItemPedidoId++, produtoId:String(produtoId||''), qtd:Number(qtd||1), valor:valor===''?'':Number(valor)};
+}
+
+function renderItensPedido(){
+  const el=document.getElementById('itensPedido');
+  if(!el)return;
+  if(!itensPedido.length)itensPedido=[novoItemPedido()];
+  el.innerHTML=itensPedido.map((item,index)=>`
+    <div class="order" style="border:1px solid #E4C8D3;margin:8px 0;padding:12px">
+      <div class="orderTop">
+        <b>Produto ${index+1}</b>
+        ${itensPedido.length>1?`<button type="button" class="btnDanger" onclick="removerItemPedido(${item.uid})">Remover</button>`:''}
+      </div>
+      <label>Produto</label>
+      <select onchange="alterarProdutoItem(${item.uid},this.value)">
+        <option value="">Selecione um produto</option>
+        ${produtos.map(p=>`<option value="${p.id}" ${String(p.id)===String(item.produtoId)?'selected':''}>${escapeHtml(p.nome)} — ${money(p.preco)}</option>`).join('')}
+      </select>
+      <div class="grid2">
+        <div>
+          <label>Quantidade</label>
+          <input type="number" min="1" step="1" value="${item.qtd}" oninput="alterarCampoItem(${item.uid},'qtd',this.value)">
+        </div>
+        <div>
+          <label>Valor unitário</label>
+          <input type="number" min="0" step="0.01" value="${item.valor}" oninput="alterarCampoItem(${item.uid},'valor',this.value)">
+        </div>
+      </div>
+      <p class="muted">Subtotal: <b>${money(Number(item.qtd||0)*Number(item.valor||0))}</b></p>
+    </div>
+  `).join('');
   calcPedido();
 }
 
+function alterarProdutoItem(uid,value){
+  const item=itensPedido.find(x=>x.uid===uid);
+  if(!item)return;
+  item.produtoId=String(value||'');
+  const p=produtos.find(x=>String(x.id)===item.produtoId);
+  item.valor=p?Number(p.preco||0):'';
+  renderItensPedido();
+}
+
+function alterarCampoItem(uid,campo,value){
+  const item=itensPedido.find(x=>x.uid===uid);
+  if(!item)return;
+  item[campo]=campo==='qtd'?Number(value||0):Number(value||0);
+  calcPedido();
+  const el=document.getElementById('itensPedido');
+  if(el){
+    const cards=el.querySelectorAll('.order');
+    const idx=itensPedido.findIndex(x=>x.uid===uid);
+    const subtotal=cards[idx]?.querySelector('.muted b');
+    if(subtotal)subtotal.textContent=money(Number(item.qtd||0)*Number(item.valor||0));
+  }
+}
+
+function adicionarItemPedido(){
+  itensPedido.push(novoItemPedido());
+  renderItensPedido();
+}
+
+function removerItemPedido(uid){
+  itensPedido=itensPedido.filter(x=>x.uid!==uid);
+  if(!itensPedido.length)itensPedido.push(novoItemPedido());
+  renderItensPedido();
+}
+
+function produtoSelecionado(){
+  const item=itensPedido[0];
+  if(item)alterarProdutoItem(item.uid,document.querySelector('#itensPedido select')?.value||'');
+}
+
 function calcPedido(){
-  const qtd=Number(document.getElementById('qtd').value||0);
-  const valor=Number(document.getElementById('valor').value||0);
-  const id=Number(document.getElementById('produto').value);
-  const p=produtos.find(x=>x.id===id);
-
-  const total=qtd*valor;
-  const custo=qtd*Number(p?.custo||0);
+  const validos=itensPedido.filter(item=>Number(item.produtoId)>0);
+  let total=0,custo=0;
+  validos.forEach(item=>{
+    const p=produtos.find(x=>String(x.id)===String(item.produtoId));
+    const qtd=Number(item.qtd||0),valor=Number(item.valor||0);
+    total+=qtd*valor;
+    custo+=qtd*Number(p?.custo||0);
+  });
   const lucro=total-custo;
-
-  document.getElementById('resumoPedido').innerHTML=`
+  const resumo=document.getElementById('resumoPedido');
+  if(resumo)resumo.innerHTML=`
     Total: <strong>${money(total)}</strong><br>
     Custo estimado: ${money(custo)}<br>
     Lucro estimado: ${money(lucro)}
   `;
 }
 
+
 function limparPedido(){
   editando=null;
   document.getElementById('cliente').value='';
   document.getElementById('whatsapp').value='';
-  document.getElementById('produto').value='';
-  document.getElementById('qtd').value=1;
-  document.getElementById('valor').value='';
   document.getElementById('recebido').value=0;
   document.getElementById('pagamento').value='Pix';
   document.getElementById('dataPedido').value=new Date().toISOString().slice(0,10);
@@ -592,50 +664,52 @@ function limparPedido(){
   document.getElementById('status').value='A entregar';
   document.getElementById('obs').value='';
   document.getElementById('btnPedido').textContent='💾 Salvar pedido';
-  calcPedido();
+  itensPedido=[novoItemPedido()];
+  renderItensPedido();
 }
 
 function salvarPedido(){
   const cliente=document.getElementById('cliente').value.trim();
   const whatsapp=document.getElementById('whatsapp').value.trim();
-  const produtoId=Number(document.getElementById('produto').value);
-  const produto=produtos.find(p=>p.id===produtoId);
-  const produtoNome=produto ? produto.nome : document.getElementById('produto').selectedOptions[0]?.textContent || '';
-
   if(!cliente){
     alert('Informe o nome do cliente.');
     return;
   }
 
-  if(!produtoId){
-    alert('Selecione um produto.');
+  const itens=itensPedido.map(item=>{
+    const p=produtos.find(x=>String(x.id)===String(item.produtoId));
+    return {
+      produtoId:Number(item.produtoId),
+      produto:p?.nome||'',
+      qtd:Number(item.qtd||0),
+      valor:Number(item.valor||0),
+      custoUnitario:Number(p?.custo||0)
+    };
+  });
+
+  if(!itens.length || itens.some(item=>!item.produtoId)){
+    alert('Selecione um produto em cada item ou remova a linha vazia.');
+    return;
+  }
+  if(itens.some(item=>item.qtd<=0 || item.valor<0)){
+    alert('Confira as quantidades e os valores dos produtos.');
     return;
   }
 
-  const qtd=Number(document.getElementById('qtd').value||0);
-  const valor=Number(document.getElementById('valor').value||0);
-  const recebido=Number(document.getElementById('recebido').value||0);
-
-  if(qtd<=0 || valor<0){
-    alert('Confira a quantidade e o valor.');
-    return;
-  }
-
-  const total=qtd*valor;
-  const custo=qtd*Number(produto?.custo||0);
+  const total=itens.reduce((s,i)=>s+i.qtd*i.valor,0);
+  const custo=itens.reduce((s,i)=>s+i.qtd*custoRealProduto(i.produtoId),0);
   const lucro=total-custo;
+  const recebido=Number(document.getElementById('recebido').value||0);
+  const primeiro=itens[0];
 
   const dados={
-    cliente,
-    whatsapp,
-    produtoId,
-    produto:produtoNome,
-    qtd,
-    valor,
-    recebido,
-    total,
-    custo,
-    lucro,
+    cliente,whatsapp,
+    produtoId:primeiro.produtoId,
+    produto:itens.map(i=>i.produto).join(', '),
+    qtd:itens.reduce((s,i)=>s+i.qtd,0),
+    valor:primeiro.valor,
+    itens,
+    recebido,total,custo,lucro,
     dataPedido:document.getElementById('dataPedido').value,
     dataEntrega:document.getElementById('dataEntrega').value,
     pagamento:document.getElementById('pagamento').value,
@@ -643,16 +717,22 @@ function salvarPedido(){
     obs:document.getElementById('obs').value
   };
 
-  const pedidoAnterior=editando ? pedidos.find(p=>p.id===editando) : null;
-  const consumoAnterior=pedidoAnterior?.consumoInsumos || [];
-  const consumoNovo=calcularConsumo(produtoId,qtd);
-  if(!validarEstoqueParaTroca(consumoAnterior,consumoNovo)) return;
-  aplicarTrocaConsumo(consumoAnterior,consumoNovo,editando || Date.now());
-  dados.consumoInsumos=consumoNovo;
+  const pedidoAnterior=editando?pedidos.find(p=>p.id===editando):null;
+  const consumoAnterior=pedidoAnterior?.consumoInsumos||[];
+  const consumoNovo=itens.flatMap(item=>consumoExpandidoProduto(item.produtoId,item.qtd));
+  const consumoAgrupado=Object.values(consumoNovo.reduce((acc,c)=>{
+    const key=String(c.insumoId);
+    if(!acc[key])acc[key]={...c,quantidade:0};
+    acc[key].quantidade+=Number(c.quantidade||0);
+    return acc;
+  },{}));
+  if(!validarEstoqueParaTroca(consumoAnterior,consumoAgrupado))return;
+  aplicarTrocaConsumo(consumoAnterior,consumoAgrupado,editando||Date.now());
+  dados.consumoInsumos=consumoAgrupado;
 
   if(editando){
     const i=pedidos.findIndex(p=>p.id===editando);
-    if(i>=0) pedidos[i]={...pedidos[i],...dados};
+    if(i>=0)pedidos[i]={...pedidos[i],...dados};
   }else{
     pedidos.push({id:Date.now(),...dados});
   }
@@ -662,7 +742,7 @@ function salvarPedido(){
   limparPedido();
   atualizarDashboard();
   listarPedidos();
-  alert(foiEdicao ? 'Pedido atualizado!' : 'Pedido salvo!');
+  alert(foiEdicao?'Pedido atualizado!':'Pedido salvo!');
 }
 
 function editarPedido(id){
@@ -673,9 +753,8 @@ function editarPedido(id){
 
   document.getElementById('cliente').value=p.cliente||'';
   document.getElementById('whatsapp').value=p.whatsapp||'';
-  document.getElementById('produto').value=p.produtoId||'';
-  document.getElementById('qtd').value=p.qtd||1;
-  document.getElementById('valor').value=p.valor||0;
+  itensPedido=(Array.isArray(p.itens)&&p.itens.length?p.itens:[{produtoId:p.produtoId||'',qtd:p.qtd||1,valor:p.valor||0}]).map(i=>novoItemPedido(i.produtoId,i.qtd,i.valor));
+  renderItensPedido();
   document.getElementById('recebido').value=p.recebido||0;
   document.getElementById('dataPedido').value=p.dataPedido||'';
   document.getElementById('dataEntrega').value=p.dataEntrega||'';
@@ -731,7 +810,8 @@ function listarPedidos(){
   if(busca){
     lista=lista.filter(p=>
       String(p.cliente||'').toLowerCase().includes(busca) ||
-      String(p.produto||'').toLowerCase().includes(busca)
+      String(p.produto||'').toLowerCase().includes(busca) ||
+      (Array.isArray(p.itens)&&p.itens.some(i=>String(i.produto||'').toLowerCase().includes(busca)))
     );
   }
 
@@ -761,7 +841,9 @@ function listarPedidos(){
         <div class="orderTop">
           <div>
             <h3>${escapeHtml(p.cliente)}</h3>
-            <p><b>${escapeHtml(p.produto)}</b> — ${p.qtd} un.</p>
+            ${Array.isArray(p.itens)&&p.itens.length
+              ? p.itens.map(i=>`<p><b>${escapeHtml(i.produto)}</b> — ${i.qtd} un. × ${money(i.valor)}</p>`).join('')
+              : `<p><b>${escapeHtml(p.produto)}</b> — ${p.qtd} un.</p>`}
           </div>
           <span class="badge ${classe}">${escapeHtml(p.status)}</span>
         </div>
@@ -892,8 +974,94 @@ function removerFotoProduto(){
   mostrarPreviewFotoProduto();
 }
 
+
+function alternarKit(){
+  const ehKit=document.getElementById('ptipo').value==='kit';
+  document.getElementById('editorKit').style.display=ehKit?'block':'none';
+  if(ehKit && !componentesKitTemp.length)componentesKitTemp=[novoComponenteKit()];
+  renderComponentesKit();
+  atualizarCustoKit();
+}
+
+function novoComponenteKit(produtoId='',quantidade=1){
+  return {uid:proximoComponenteKitId++,produtoId:String(produtoId||''),quantidade:Number(quantidade||1)};
+}
+
+function adicionarComponenteKit(){
+  componentesKitTemp.push(novoComponenteKit());
+  renderComponentesKit();
+}
+
+function removerComponenteKit(uid){
+  componentesKitTemp=componentesKitTemp.filter(c=>c.uid!==uid);
+  renderComponentesKit();
+  atualizarCustoKit();
+}
+
+function renderComponentesKit(){
+  const el=document.getElementById('componentesKit');
+  if(!el)return;
+  el.innerHTML=componentesKitTemp.map((c,index)=>`
+    <div class="grid2" style="align-items:end;margin:8px 0">
+      <div>
+        <label>Modelo / produto ${index+1}</label>
+        <select onchange="alterarComponenteKit(${c.uid},'produtoId',this.value)">
+          <option value="">Selecione</option>
+          ${produtos.filter(p=>Number(p.id)!==Number(editandoProduto)).map(p=>`<option value="${p.id}" ${String(p.id)===String(c.produtoId)?'selected':''}>${escapeHtml(p.nome)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Quantidade</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" min="1" step="1" value="${c.quantidade}" onchange="alterarComponenteKit(${c.uid},'quantidade',this.value)">
+          <button type="button" class="btnDanger" onclick="removerComponenteKit(${c.uid})">✕</button>
+        </div>
+      </div>
+    </div>
+  `).join('') || '<p class="muted">Nenhum modelo adicionado ainda.</p>';
+}
+
+function alterarComponenteKit(uid,campo,valor){
+  const c=componentesKitTemp.find(x=>x.uid===uid);
+  if(!c)return;
+  c[campo]=campo==='quantidade'?Number(valor||0):String(valor||'');
+  atualizarCustoKit();
+}
+
+function atualizarCustoKit(){
+  if(document.getElementById('ptipo')?.value!=='kit')return;
+  const custo=componentesKitTemp.reduce((s,c)=>{
+    const p=produtos.find(x=>String(x.id)===String(c.produtoId));
+    return s+Number(p?.custo||0)*Number(c.quantidade||0);
+  },0);
+  const campo=document.getElementById('pcusto');
+  if(campo)campo.value=custo.toFixed(2);
+  calcProduto();
+}
+
+function custoRealProduto(produtoId,visitados=[]){
+  const p=produtos.find(x=>Number(x.id)===Number(produtoId));
+  if(!p)return 0;
+  if(!p.componentes?.length)return Number(p.custo||0);
+  if(visitados.includes(Number(p.id)))return 0;
+  return p.componentes.reduce((s,c)=>s+custoRealProduto(c.produtoId,[...visitados,Number(p.id)])*Number(c.quantidade||0),0);
+}
+
+function consumoExpandidoProduto(produtoId,qtd,visitados=[]){
+  const p=produtos.find(x=>Number(x.id)===Number(produtoId));
+  if(!p || visitados.includes(Number(produtoId)))return [];
+  if(p.componentes?.length){
+    return p.componentes.flatMap(c=>consumoExpandidoProduto(c.produtoId,Number(qtd)*Number(c.quantidade||0),[...visitados,Number(produtoId)]));
+  }
+  return calcularConsumo(produtoId,qtd);
+}
+
 function limparProduto(){
   editandoProduto=null;
+  componentesKitTemp=[];
+  document.getElementById('ptipo').value='simples';
+  document.getElementById('editorKit').style.display='none';
+  document.getElementById('componentesKit').innerHTML='';
   document.getElementById('pnome').value='';
   document.getElementById('pcat').value='';
   document.getElementById('pcusto').value='';
@@ -905,7 +1073,10 @@ function limparProduto(){
 function salvarProduto(){
   const nome=document.getElementById('pnome').value.trim();
   const categoria=document.getElementById('pcat').value.trim();
-  const custo=Number(document.getElementById('pcusto').value||0);
+  const tipo=document.getElementById('ptipo').value;
+  const componentes=tipo==='kit'?componentesKitTemp.filter(c=>Number(c.produtoId)>0&&Number(c.quantidade)>0).map(c=>({produtoId:Number(c.produtoId),quantidade:Number(c.quantidade)})):[];
+  if(tipo==='kit'&&!componentes.length){alert('Adicione pelo menos um modelo ou produto ao kit.');return;}
+  const custo=tipo==='kit'?componentes.reduce((s,c)=>s+custoRealProduto(c.produtoId)*c.quantidade,0):Number(document.getElementById('pcusto').value||0);
   const preco=Number(document.getElementById('pvenda').value||0);
 
   if(!nome){
@@ -921,7 +1092,7 @@ function salvarProduto(){
   if(editandoProduto){
     const i=produtos.findIndex(p=>p.id===editandoProduto);
     if(i>=0){
-      produtos[i]={...produtos[i],nome,categoria,custo,preco,foto:fotoProdutoAtual};
+      produtos[i]={...produtos[i],nome,categoria,custo,preco,foto:fotoProdutoAtual,tipo,componentes};
     }
   }else{
     produtos.push({
@@ -940,6 +1111,7 @@ function salvarProduto(){
   preencherProdutos();
   listarProdutos();
   renderCatalogo();
+  renderReceitas();
   alert(estavaEditando ? 'Produto atualizado!' : 'Produto cadastrado!');
 }
 
@@ -953,6 +1125,9 @@ function editarProduto(id){
   document.getElementById('pcat').value=p.categoria||'';
   document.getElementById('pcusto').value=p.custo||0;
   document.getElementById('pvenda').value=p.preco||0;
+  document.getElementById('ptipo').value=p.tipo|| (p.componentes?.length?'kit':'simples');
+  componentesKitTemp=(p.componentes||[]).map(c=>novoComponenteKit(c.produtoId,c.quantidade));
+  alternarKit();
   document.getElementById('btnProduto').textContent='💾 Atualizar produto';
 
   calcProduto();
@@ -987,8 +1162,9 @@ function listarProdutos(){
     return `
       <div class="order">
         ${p.foto?`<img class="productPhotoPreview" src="${p.foto}" alt="${escapeHtml(p.nome)}">`:''}
-        <h3>${escapeHtml(p.nome)}</h3>
+        <h3>${escapeHtml(p.nome)} ${p.componentes?.length?'<span class="badge">KIT</span>':''}</h3>
         <p>Categoria: ${escapeHtml(p.categoria||'Não informada')}</p>
+        ${p.componentes?.length?`<p><b>Composição do kit:</b> ${p.componentes.map(c=>{const cp=produtos.find(x=>Number(x.id)===Number(c.produtoId));return `${escapeHtml(cp?.nome||'Produto removido')} (${c.quantidade} un.)`;}).join(', ')}</p>`:''}
         <p>Custo: <b>${money(p.custo)}</b> | Venda: <b>${money(p.preco)}</b></p>
         <p>Lucro/un.: <b>${money(lucro)}</b> | Margem: <b>${margem.toFixed(1)}%</b></p>
         <div class="productActions">
@@ -1149,6 +1325,7 @@ function renderCatalogo(){
       ${p.foto?`<img class="catalogPhoto" src="${p.foto}" alt="${escapeHtml(p.nome||'Produto')}">`:''}
       <h3>${escapeHtml(p.nome||'Produto')}</h3>
       ${p.categoria?`<p><b>Categoria:</b> ${escapeHtml(p.categoria)}</p>`:''}
+      ${p.componentes?.length?`<p><b>O kit contém:</b> ${p.componentes.map(c=>{const cp=produtos.find(x=>Number(x.id)===Number(c.produtoId));return `${escapeHtml(cp?.nome||'Produto')} (${c.quantidade})`;}).join(', ')}</p>`:''}
       ${p.descricao?`<p>${escapeHtml(p.descricao)}</p>`:''}
       <div class="catalogPrice">${Number(p.preco||0)>0?money(p.preco):'Consulte o preço'}</div>
     </article>
@@ -1185,7 +1362,8 @@ renderInsumos();
 renderReceitas();
 gerarRelatorio();
 calcProduto();
-calcPedido();
+itensPedido=[novoItemPedido()];
+renderItensPedido();
 mostrarPreviewFotoProduto();
 </script>
 
