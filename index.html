@@ -125,7 +125,96 @@ textarea{min-height:75px;resize:vertical}
   .reportHead{display:none}
   .reportRow div:before{font-weight:bold}
 }
-</style>
+
+/* Menu lateral em todos os dispositivos */
+@media(min-width:701px){
+  body{padding-left:238px;padding-bottom:0}
+  nav{
+    top:0;bottom:0;left:0;right:auto;width:238px;
+    flex-direction:column;justify-content:flex-start;align-items:stretch;
+    gap:9px;padding:26px 15px;background:#fff;
+    box-shadow:3px 0 18px #00000010;overflow-y:auto
+  }
+  nav::before{
+    content:"ENCANTO PERSONALIZADOS";
+    display:block;color:#9C75BD;font-size:15px;font-weight:800;
+    letter-spacing:.4px;line-height:1.4;padding:8px 10px 24px;
+    border-bottom:1px solid #F0DDE5;margin-bottom:10px
+  }
+  nav button{
+    width:100%;text-align:left;display:block;
+    color:#735292;font-size:15px;font-weight:600;
+    padding:14px 15px;border-radius:12px
+  }
+  nav button br{display:none}
+  nav button.active{background:#F0DDE5;color:#735292}
+  header{padding:18px 24px}
+  main{max-width:1100px;padding:22px 26px}
+}
+
+
+/* No celular, o menu também fica na lateral */
+@media(max-width:700px){
+  body{padding-left:118px;padding-bottom:0}
+  header{padding:12px 10px;gap:8px}
+  header img{width:42px;height:42px;border-radius:10px}
+  header h1{font-size:15px;line-height:1.2}
+  header small{font-size:10px}
+  nav{
+    top:0;bottom:0;left:0;right:auto;width:118px;
+    flex-direction:column;justify-content:flex-start;align-items:stretch;
+    gap:7px;padding:14px 7px;background:#fff;
+    box-shadow:3px 0 18px #00000010;overflow-y:auto;
+  }
+  nav::before{
+    content:"ENCANTO";
+    display:block;color:#9C75BD;font-size:12px;font-weight:800;
+    letter-spacing:.3px;line-height:1.3;padding:8px 4px 14px;
+    border-bottom:1px solid #F0DDE5;margin-bottom:5px;text-align:center;
+  }
+  nav button{
+    width:100%;text-align:center;display:block;
+    color:#735292;font-size:12px;font-weight:600;
+    padding:11px 4px;border-radius:10px;line-height:1.5;
+    white-space:normal;
+  }
+  nav button br{display:none}
+  nav button.active{background:#F0DDE5;color:#735292}
+  main{padding:10px;max-width:none}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .grid2{grid-template-columns:1fr;gap:4px}
+  .box{padding:12px}
+  .card{padding:10px 5px}
+  .card strong{font-size:18px}
+  .card span{font-size:11px}
+  .reportRow{grid-template-columns:1fr 1fr}
+  .reportHead{display:none}
+}
+
+
+@media print{
+  body{background:#fff!important;color:#333!important;padding:0!important}
+  header,nav,main>section:not(#catalogo),#catalogo .no-print{display:none!important}
+  main{max-width:none!important;margin:0!important;padding:0!important}
+  #catalogo{display:block!important}
+  #catalogo .box{box-shadow:none!important;border:0!important;margin:0!important;padding:0!important}
+  #catalogoLista{display:grid!important;grid-template-columns:repeat(2,1fr);gap:14px;padding:8px}
+  #catalogoLista .catalogItem{break-inside:avoid;border:1px solid #ead8e1;border-radius:12px;padding:14px}
+  #catalogoLista .catalogItem h3{margin:0 0 7px;color:#735292;font-size:16px}
+  #catalogoLista .catalogItem p{margin:4px 0;font-size:12px}
+  #catalogoLista .catalogPrice{font-size:16px;font-weight:bold;color:#9C5275;margin-top:10px}
+  #catalogoTitulo{display:block!important;text-align:center;padding:18px 0 10px}
+}
+#catalogoTitulo{display:none}
+.catalogItem{background:#fff;border:1px solid #F0DDE5;border-radius:14px;padding:14px;margin-bottom:10px}
+.catalogItem h3{color:#735292;margin:0 0 6px;font-size:16px}
+.catalogItem p{font-size:13px;margin:5px 0}
+.catalogPrice{font-weight:bold;color:#9C5275;margin-top:8px;font-size:16px}
+
+
+.productPhotoPreview{width:130px;height:130px;object-fit:cover;border-radius:12px;border:1px solid #ead8e1}
+.catalogPhoto{width:100%;height:180px;object-fit:cover;border-radius:9px;margin-bottom:10px;background:#f8f3f5}
+\n</style>
 </head>
 
 <body>
@@ -172,9 +261,21 @@ textarea{min-height:75px;resize:vertical}
     <label>WhatsApp</label>
     <input id="whatsapp" placeholder="(37) 99999-9999" type="tel">
 
-    <label>Produtos do pedido</label>
-    <div id="itensPedido"></div>
-    <button type="button" class="btn2" onclick="adicionarItemPedido()">➕ Adicionar outro produto</button>
+    <label>Produto</label>
+    <select id="produto" onchange="produtoSelecionado()">
+      <option value="">Selecione um produto</option>
+    </select>
+
+    <div class="grid2">
+      <div>
+        <label>Quantidade</label>
+        <input id="qtd" type="number" min="1" value="1" oninput="calcPedido()">
+      </div>
+      <div>
+        <label>Valor unitário</label>
+        <input id="valor" type="number" step="0.01" oninput="calcPedido()">
+      </div>
+    </div>
 
     <div class="grid2">
       <div>
@@ -243,6 +344,11 @@ textarea{min-height:75px;resize:vertical}
     <label>Categoria</label>
     <input id="pcat" placeholder="Ex.: Caixinhas">
 
+    <label>Foto do produto</label>
+    <input id="pfoto" type="file" accept="image/*" onchange="carregarFotoProduto(event)">
+    <div id="previewFotoProduto" style="margin:10px 0"></div>
+    <p class="muted">A foto será ajustada automaticamente para ocupar menos espaço e aparecer no catálogo.</p>
+
     <div class="grid2">
       <div>
         <label>Custo por unidade</label>
@@ -268,7 +374,53 @@ textarea{min-height:75px;resize:vertical}
   <div class="box">
     <h2>Produtos cadastrados</h2>
     <div id="listaProdutos"></div>
+    <div class="box" style="margin-top:14px;background:#FFF8FB"><h3>🧾 Ficha de consumo do produto</h3><p class="muted">Escolha um produto e informe quanto de cada insumo é usado para fabricar uma unidade. Sem ficha cadastrada, não haverá baixa automática.</p><label>Produto</label><select id="receitaProduto" onchange="mostrarReceita()"></select><div id="editorReceita"></div></div>
   </div>
+</section>
+
+
+<section id="catalogo">
+  <div class="box">
+    <div class="no-print">
+      <h2>📖 Catálogo de produtos</h2>
+      <p class="muted">Todos os produtos cadastrados aparecem aqui automaticamente. Para incluir ou alterar um item, use a aba Produtos.</p>
+      <div class="actions">
+        <button class="btn" onclick="exportarCatalogoPDF()">⬇️ Baixar catálogo em PDF</button>
+      </div>
+      <p class="muted">Ao clicar, escolha “Salvar como PDF” na janela de impressão.</p>
+    </div>
+    <div id="catalogoTitulo">
+      <h1>Encanto Personalizados &amp; Presentes</h1>
+      <p>Catálogo de produtos</p>
+    </div>
+    <div id="catalogoLista"></div>
+  </div>
+</section>
+
+<section id="insumos">
+  <div class="box">
+    <h2>🧵 Cadastro de insumos</h2>
+    <p class="muted">Cadastre os materiais e informe o saldo atual. O estoque será baixado automaticamente conforme a ficha de consumo de cada produto.</p>
+    <label>Nome do insumo</label><input id="inNome" placeholder="Ex.: Papel opaline">
+    <div class="grid2">
+      <div><label>Unidade de controle</label><select id="inUnidade"><option value="un">Unidade</option><option value="folha">Folha</option><option value="m">Metro</option><option value="cm">Centímetro</option><option value="g">Grama</option><option value="kg">Quilograma</option><option value="ml">Mililitro</option><option value="L">Litro</option></select></div>
+      <div><label>Estoque atual</label><input id="inEstoque" type="number" min="0" step="0.001" value="0"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Estoque mínimo (alerta)</label><input id="inMinimo" type="number" min="0" step="0.001" value="0"></div>
+      <div><label>Custo por unidade (R$)</label><input id="inCusto" type="number" min="0" step="0.0001" value="0"></div>
+    </div>
+    <div class="actions"><button class="btn" id="btnInsumo" onclick="salvarInsumo()">💾 Cadastrar insumo</button><button class="btn2" onclick="limparInsumo()">Limpar</button></div>
+  </div>
+  <div class="box">
+    <h2>📥 Entrada ou ajuste de estoque</h2>
+    <label>Insumo</label><select id="movInsumo"></select>
+    <div class="grid2"><div><label>Tipo</label><select id="movTipo"><option value="entrada">Entrada (compra)</option><option value="saida">Saída manual</option><option value="ajuste">Definir saldo atual</option></select></div><div><label>Quantidade</label><input id="movQtd" type="number" min="0.001" step="0.001" placeholder="Quantidade"></div></div>
+    <label>Observação</label><input id="movObs" placeholder="Ex.: Compra de material">
+    <div class="actions"><button class="btn" onclick="registrarMovimento()">Registrar movimentação</button></div>
+  </div>
+  <div class="box"><h2>📦 Estoque de insumos</h2><div id="listaInsumos"></div></div>
+  <div class="box"><h2>🧾 Últimas movimentações</h2><div id="listaMovimentos"></div></div>
 </section>
 
 <section id="relatorios">
@@ -288,94 +440,65 @@ textarea{min-height:75px;resize:vertical}
   </div>
 </section>
 
-
-<section id="insumos">
-  <div class="box">
-    <h2>🧾 Cadastro de insumos</h2>
-    <p class="muted">Cadastre materiais e preços. O custo por unidade de medida será calculado automaticamente.</p>
-    <input type="hidden" id="insumoEditId">
-    <label>Nome do insumo</label><input id="insumoNome" placeholder="Ex.: Papel fotográfico">
-    <div class="grid2">
-      <div><label>Categoria</label><input id="insumoCategoria" placeholder="Ex.: Papel, fita, embalagem"></div>
-      <div><label>Unidade de medida</label>
-        <select id="insumoUnidade">
-          <option value="folha">Folha</option><option value="unidade">Unidade</option>
-          <option value="metro">Metro</option><option value="kit">Kit</option>
-          <option value="rolo">Rolo</option><option value="pacote">Pacote</option>
-          <option value="ml">ml</option><option value="g">g</option><option value="kg">kg</option>
-        </select>
-      </div>
-    </div>
-    <div class="grid2">
-      <div><label>Preço pago (R$)</label><input id="insumoPreco" type="number" min="0" step="0.01" placeholder="0,00"></div>
-      <div><label>Quantidade comprada</label><input id="insumoQuantidade" type="number" min="0.001" step="any" placeholder="Ex.: 50"></div>
-    </div>
-    <label>Observações (opcional)</label><input id="insumoObs" placeholder="Ex.: pacote com 50 folhas">
-    <div class="actions">
-      <button class="btn" id="btnSalvarInsumo" onclick="salvarInsumo()">💾 Salvar insumo</button>
-      <button class="btn2" onclick="limparInsumo()">Limpar</button>
-    </div>
-  </div>
-  <div class="box">
-    <h2>📦 Insumos cadastrados</h2>
-    <div id="resumoInsumos" class="totalBox"></div>
-    <input class="search" id="buscaInsumo" placeholder="🔎 Buscar insumo" oninput="listarInsumos()">
-    <div id="listaInsumos"></div>
-  </div>
-  <div class="box">
-    <h2>🧮 Calculadora de custo por produto</h2>
-    <p class="muted">Adicione os insumos usados em uma unidade do produto para calcular o custo.</p>
-    <label>Nome do produto</label><input id="calcNomeProduto" placeholder="Ex.: Mimo Dia dos Professores">
-    <div class="grid2">
-      <div><label>Insumo</label><select id="calcInsumo"></select></div>
-      <div><label>Quantidade usada por produto</label><input id="calcConsumo" type="number" min="0.001" step="any" placeholder="Ex.: 0,5 folha"></div>
-    </div>
-    <div class="actions"><button class="btn" onclick="adicionarInsumoProduto()">➕ Adicionar material</button></div>
-    <div id="listaMateriaisProduto"></div>
-    <div class="grid2">
-      <div><label>Mão de obra por unidade (R$)</label><input id="calcMaoObra" type="number" min="0" step="0.01" value="0" oninput="atualizarResumoCusto()"></div>
-      <div><label>Outros custos por unidade (R$)</label><input id="calcOutrosCustos" type="number" min="0" step="0.01" value="0" oninput="atualizarResumoCusto()"></div>
-    </div>
-    <div class="grid2">
-      <div><label>Margem desejada sobre o preço (%)</label><input id="calcMargem" type="number" min="0" max="90" step="1" value="40" oninput="atualizarResumoCusto()"></div>
-      <div><label>Preço de venda pretendido (R$)</label><input id="calcPrecoVenda" type="number" min="0" step="0.01" placeholder="0,00" oninput="atualizarResumoCusto()"></div>
-    </div>
-    <div class="totalBox" id="resumoCustoProduto">Adicione materiais para calcular.</div>
-    <div class="actions"><button class="btn" onclick="salvarProdutoDaCalculadora()">💾 Salvar custo no cadastro de produtos</button></div>
-  </div>
-</section>
-
 </main>
 
 <nav>
   <button id="navInicio" class="active" onclick="abrir('inicio')">🏠<br>Início</button>
   <button id="navPedidos" onclick="abrir('pedidos')">📦<br>Pedidos</button>
   <button id="navProdutos" onclick="abrir('produtos')">🎁<br>Produtos</button>
+  <button id="navInsumos" onclick="abrir('insumos')">🧵<br>Insumos</button>
+  <button id="navCatalogo" onclick="abrir('catalogo')">📖<br>Catálogo</button>
   <button id="navRelatorios" onclick="abrir('relatorios')">📊<br>Relatórios</button>
-  <button id="navInsumos" onclick="abrir('insumos')">🧾<br>Insumos</button>
 </nav>
 
 <script>
 let pedidos = JSON.parse(localStorage.getItem('encanto_pedidos') || '[]');
 let produtos = JSON.parse(localStorage.getItem('encanto_produtos') || '[]');
-let insumos = JSON.parse(localStorage.getItem('encanto_insumos') || 'null');
-if(!Array.isArray(insumos)){
-  insumos = [
-    {id:Date.now()+1,nome:'Papel fotográfico',categoria:'Papel',preco:25,quantidade:50,unidade:'folha',obs:'Pacote com 50 folhas'},
-    {id:Date.now()+2,nome:'Papel offset 180 g',categoria:'Papel',preco:25,quantidade:50,unidade:'folha',obs:'Pacote com 50 folhas'},
-    {id:Date.now()+3,nome:'Papel fotográfico adesivo',categoria:'Adesivos',preco:25,quantidade:20,unidade:'folha',obs:'42 etiquetas por folha'},
-    {id:Date.now()+4,nome:'Tintas Epson — kit 4 cores',categoria:'Impressão',preco:190,quantidade:1,unidade:'kit',obs:'Custo por impressão ainda precisa ser estimado'},
-    {id:Date.now()+5,nome:'Fita de cetim',categoria:'Fitas',preco:8.5,quantidade:38,unidade:'metro',obs:'Preço médio provisório; rolos variam de R$ 5 a R$ 12'},
-    {id:Date.now()+6,nome:'Lápis',categoria:'Papelaria',preco:1.2,quantidade:1,unidade:'unidade',obs:'Preço por lápis informado anteriormente'},
-    {id:Date.now()+7,nome:'Bala',categoria:'Doces',preco:0.1,quantidade:1,unidade:'unidade',obs:'Preço por bala informado anteriormente'},
-    {id:Date.now()+8,nome:'Saquinho plástico',categoria:'Embalagens',preco:11,quantidade:100,unidade:'unidade',obs:'Pacote com 100 unidades'}
-  ];
-}
-let materiaisCalculadora = [];
+let insumos = JSON.parse(localStorage.getItem('encanto_insumos') || '[]');
+let movimentos = JSON.parse(localStorage.getItem('encanto_movimentos') || '[]');
+let editandoInsumo = null;
 
 let editando = null;
 let editandoProduto = null;
+let fotoProdutoAtual = '';
 let filtroAtual = 'todos';
+
+// Cadastro inicial dos modelos identificados no catálogo de Natal 2026.
+// Só acrescenta produtos que ainda não existem e nunca altera os pedidos.
+function cadastrarModelosCatalogoNatal(){
+  const chave='encanto_catalogo_natal_2026_v1';
+  if(localStorage.getItem(chave)==='ok') return;
+
+  const modelos=[];
+  const adicionar=(categoria, prefixo, quantidade)=>{
+    for(let i=1;i<=quantidade;i++){
+      modelos.push({nome:`${prefixo} — Modelo ${String(i).padStart(2,'0')}`,categoria,custo:0,preco:0});
+    }
+  };
+
+  adicionar('Caixas e embalagens com visor','Caixa com visor',6);
+  adicionar('Embalagens triangulares / cone','Embalagem triangular / cone',3);
+  adicionar('Bolas personalizadas com fotos','Bola personalizada com foto',2);
+  adicionar('Mimos com chocolate – linha azul','Mimo com chocolate — linha azul',5);
+  adicionar('Cartões e lembrancinhas com chocolate','Cartão / lembrancinha com chocolate',6);
+  adicionar('Cartões de Natal e mensagens','Cartão de Natal / mensagem',4);
+  modelos.push(
+    {nome:'Biscoitos e doces embalados — modelo a definir',categoria:'Biscoitos e doces embalados',custo:0,preco:0},
+    {nome:'Calendário 2027 — modelo a definir',categoria:'Calendários 2027',custo:0,preco:0},
+    {nome:'Kit / peça decorativa de Natal — modelo a definir',categoria:'Kits e peças decorativas',custo:0,preco:0}
+  );
+
+  const nomesExistentes=new Set(produtos.map(p=>String(p.nome||'').trim().toLowerCase()));
+  let proximoId=Date.now();
+  modelos.forEach((m,i)=>{
+    if(!nomesExistentes.has(m.nome.toLowerCase())){
+      produtos.push({id:proximoId+i,...m});
+      nomesExistentes.add(m.nome.toLowerCase());
+    }
+  });
+  salvarDados();
+  localStorage.setItem(chave,'ok');
+}
 
 const money = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
@@ -383,6 +506,7 @@ function salvarDados(){
   localStorage.setItem('encanto_pedidos',JSON.stringify(pedidos));
   localStorage.setItem('encanto_produtos',JSON.stringify(produtos));
   localStorage.setItem('encanto_insumos',JSON.stringify(insumos));
+  localStorage.setItem('encanto_movimentos',JSON.stringify(movimentos));
 }
 
 function abrir(id){
@@ -396,7 +520,8 @@ function abrir(id){
   if(id==='pedidos') listarPedidos();
   if(id==='produtos') listarProdutos();
   if(id==='relatorios') gerarRelatorio();
-  if(id==='insumos'){listarInsumos(); preencherSelectInsumos(); renderMateriaisProduto(); atualizarResumoCusto();}
+  if(id==='insumos') renderInsumos();
+  if(id==='produtos') renderReceitas();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -426,56 +551,40 @@ function filtrar(f){
   listarPedidos();
 }
 
-function opcoesProdutos(selecionado=''){
-  return '<option value="">Selecione um produto</option>'+produtos.map(p=>`<option value="${p.id}" ${String(p.id)===String(selecionado)?'selected':''}>${escapeHtml(p.nome)}</option>`).join('');
-}
-function adicionarItemPedido(item={}){
-  const wrap=document.getElementById('itensPedido');
-  const row=document.createElement('div');
-  row.className='itemPedido';
-  row.style.cssText='border:1px solid #eadde6;border-radius:12px;padding:12px;margin:10px 0;background:#fff';
-  row.innerHTML=`<label>Produto</label><select class="item-produto" onchange="produtoItemAlterado(this)">${opcoesProdutos(item.produtoId||'')}</select>
-    <div class="grid2"><div><label>Quantidade</label><input class="item-qtd" type="number" min="1" value="${Number(item.qtd||1)}" oninput="calcPedido()"></div>
-    <div><label>Valor unitário (R$)</label><input class="item-valor" type="number" min="0" step="0.01" value="${item.valor!==undefined?Number(item.valor):''}" oninput="calcPedido()"></div></div>
-    <button type="button" class="btnDanger" onclick="removerItemPedido(this)">🗑️ Remover produto</button>`;
-  wrap.appendChild(row);
-  if(item.produtoId && item.valor===undefined){const prod=produtos.find(p=>String(p.id)===String(item.produtoId));if(prod)row.querySelector('.item-valor').value=Number(prod.preco||0).toFixed(2);}
+function produtoSelecionado(){
+  const id=Number(document.getElementById('produto').value);
+  const p=produtos.find(x=>x.id===id);
+
+  if(p){
+    document.getElementById('valor').value=Number(p.preco||0).toFixed(2);
+  }
   calcPedido();
 }
-function removerItemPedido(btn){
-  const rows=document.querySelectorAll('#itensPedido .itemPedido');
-  if(rows.length<=1){alert('O pedido precisa ter pelo menos um produto.');return;}
-  btn.closest('.itemPedido').remove();calcPedido();
-}
-function produtoItemAlterado(sel){
-  const row=sel.closest('.itemPedido');
-  const prod=produtos.find(p=>String(p.id)===String(sel.value));
-  row.querySelector('.item-valor').value=prod?Number(prod.preco||0).toFixed(2):'';
-  calcPedido();
-}
-function obterItensPedido(){
-  return [...document.querySelectorAll('#itensPedido .itemPedido')].map(row=>{
-    const produtoId=Number(row.querySelector('.item-produto').value||0);
-    const produto=produtos.find(p=>p.id===produtoId);
-    const qtd=Number(row.querySelector('.item-qtd').value||0);
-    const valor=Number(row.querySelector('.item-valor').value||0);
-    return {produtoId,produto:produto?produto.nome:'',qtd,valor,custo:qtd*Number(produto?.custo||0),total:qtd*valor};
-  }).filter(i=>i.produtoId);
-}
+
 function calcPedido(){
-  const itens=obterItensPedido();
-  const total=itens.reduce((s,i)=>s+i.total,0);
-  const custo=itens.reduce((s,i)=>s+i.custo,0);
+  const qtd=Number(document.getElementById('qtd').value||0);
+  const valor=Number(document.getElementById('valor').value||0);
+  const id=Number(document.getElementById('produto').value);
+  const p=produtos.find(x=>x.id===id);
+
+  const total=qtd*valor;
+  const custo=qtd*Number(p?.custo||0);
   const lucro=total-custo;
-  const box=document.getElementById('resumoPedido');
-  if(box)box.innerHTML=`Total: <strong>${money(total)}</strong><br>Custo estimado: ${money(custo)}<br>Lucro estimado: ${money(lucro)}`;
+
+  document.getElementById('resumoPedido').innerHTML=`
+    Total: <strong>${money(total)}</strong><br>
+    Custo estimado: ${money(custo)}<br>
+    Lucro estimado: ${money(lucro)}
+  `;
 }
+
 function limparPedido(){
   editando=null;
   document.getElementById('cliente').value='';
   document.getElementById('whatsapp').value='';
-  document.getElementById('itensPedido').innerHTML='';
-  adicionarItemPedido();
+  document.getElementById('produto').value='';
+  document.getElementById('qtd').value=1;
+  document.getElementById('valor').value='';
   document.getElementById('recebido').value=0;
   document.getElementById('pagamento').value='Pix';
   document.getElementById('dataPedido').value=new Date().toISOString().slice(0,10);
@@ -485,25 +594,75 @@ function limparPedido(){
   document.getElementById('btnPedido').textContent='💾 Salvar pedido';
   calcPedido();
 }
+
 function salvarPedido(){
   const cliente=document.getElementById('cliente').value.trim();
   const whatsapp=document.getElementById('whatsapp').value.trim();
-  const itens=obterItensPedido();
-  if(!cliente){alert('Informe o nome do cliente.');return;}
-  if(!itens.length){alert('Selecione pelo menos um produto.');return;}
-  if(itens.some(i=>i.qtd<=0||i.valor<0)){alert('Confira a quantidade e o valor de cada produto.');return;}
-  const total=itens.reduce((s,i)=>s+i.total,0);
-  const custo=itens.reduce((s,i)=>s+i.custo,0);
-  const lucro=total-custo;
+  const produtoId=Number(document.getElementById('produto').value);
+  const produto=produtos.find(p=>p.id===produtoId);
+  const produtoNome=produto ? produto.nome : document.getElementById('produto').selectedOptions[0]?.textContent || '';
+
+  if(!cliente){
+    alert('Informe o nome do cliente.');
+    return;
+  }
+
+  if(!produtoId){
+    alert('Selecione um produto.');
+    return;
+  }
+
+  const qtd=Number(document.getElementById('qtd').value||0);
+  const valor=Number(document.getElementById('valor').value||0);
   const recebido=Number(document.getElementById('recebido').value||0);
-  const principal=itens[0];
-  const dados={cliente,whatsapp,itens,produtoId:principal.produtoId,produto:itens.map(i=>`${i.produto} (${i.qtd} un.)`).join(', '),qtd:itens.reduce((s,i)=>s+i.qtd,0),valor:total,recebido,total,custo,lucro,
-    dataPedido:document.getElementById('dataPedido').value,dataEntrega:document.getElementById('dataEntrega').value,
-    pagamento:document.getElementById('pagamento').value,status:document.getElementById('status').value,obs:document.getElementById('obs').value};
-  const eraEdicao=Boolean(editando);
-  if(editando){const i=pedidos.findIndex(p=>p.id===editando);if(i>=0)pedidos[i]={...pedidos[i],...dados};}
-  else pedidos.push({id:Date.now(),...dados});
-  salvarDados();limparPedido();atualizarDashboard();listarPedidos();alert(eraEdicao?'Pedido atualizado!':'Pedido salvo!');
+
+  if(qtd<=0 || valor<0){
+    alert('Confira a quantidade e o valor.');
+    return;
+  }
+
+  const total=qtd*valor;
+  const custo=qtd*Number(produto?.custo||0);
+  const lucro=total-custo;
+
+  const dados={
+    cliente,
+    whatsapp,
+    produtoId,
+    produto:produtoNome,
+    qtd,
+    valor,
+    recebido,
+    total,
+    custo,
+    lucro,
+    dataPedido:document.getElementById('dataPedido').value,
+    dataEntrega:document.getElementById('dataEntrega').value,
+    pagamento:document.getElementById('pagamento').value,
+    status:document.getElementById('status').value,
+    obs:document.getElementById('obs').value
+  };
+
+  const pedidoAnterior=editando ? pedidos.find(p=>p.id===editando) : null;
+  const consumoAnterior=pedidoAnterior?.consumoInsumos || [];
+  const consumoNovo=calcularConsumo(produtoId,qtd);
+  if(!validarEstoqueParaTroca(consumoAnterior,consumoNovo)) return;
+  aplicarTrocaConsumo(consumoAnterior,consumoNovo,editando || Date.now());
+  dados.consumoInsumos=consumoNovo;
+
+  if(editando){
+    const i=pedidos.findIndex(p=>p.id===editando);
+    if(i>=0) pedidos[i]={...pedidos[i],...dados};
+  }else{
+    pedidos.push({id:Date.now(),...dados});
+  }
+
+  const foiEdicao=!!editando;
+  salvarDados();
+  limparPedido();
+  atualizarDashboard();
+  listarPedidos();
+  alert(foiEdicao ? 'Pedido atualizado!' : 'Pedido salvo!');
 }
 
 function editarPedido(id){
@@ -514,9 +673,9 @@ function editarPedido(id){
 
   document.getElementById('cliente').value=p.cliente||'';
   document.getElementById('whatsapp').value=p.whatsapp||'';
-  document.getElementById('itensPedido').innerHTML='';
-  const itensExistentes=Array.isArray(p.itens)&&p.itens.length?p.itens:[{produtoId:p.produtoId||'',qtd:p.qtd||1,valor:p.valor||0}];
-  itensExistentes.forEach(item=>adicionarItemPedido(item));
+  document.getElementById('produto').value=p.produtoId||'';
+  document.getElementById('qtd').value=p.qtd||1;
+  document.getElementById('valor').value=p.valor||0;
   document.getElementById('recebido').value=p.recebido||0;
   document.getElementById('dataPedido').value=p.dataPedido||'';
   document.getElementById('dataEntrega').value=p.dataEntrega||'';
@@ -534,6 +693,7 @@ function excluirPedido(id){
   if(!p)return;
 
   if(confirm(`Excluir o pedido de "${p.cliente}"?`)){
+    if(p.consumoInsumos?.length) aplicarTrocaConsumo(p.consumoInsumos,[],id);
     pedidos=pedidos.filter(x=>x.id!==id);
     salvarDados();
     atualizarDashboard();
@@ -601,7 +761,7 @@ function listarPedidos(){
         <div class="orderTop">
           <div>
             <h3>${escapeHtml(p.cliente)}</h3>
-            <p><b>${escapeHtml(p.produto)}</b></p>${Array.isArray(p.itens)&&p.itens.length?`<ul style="margin:6px 0;padding-left:20px">${p.itens.map(i=>`<li>${escapeHtml(i.produto)} — ${i.qtd} un. × ${money(i.valor)}</li>`).join('')}</ul>`:`<p>${p.qtd} un.</p>`}
+            <p><b>${escapeHtml(p.produto)}</b> — ${p.qtd} un.</p>
           </div>
           <span class="badge ${classe}">${escapeHtml(p.status)}</span>
         </div>
@@ -614,16 +774,68 @@ function listarPedidos(){
 
         <div class="actions">
           <button class="btn2" onclick="editarPedido(${p.id})">✏️ Editar</button>
-          <button class="btn2" onclick="gerarComprovante(${p.id})">🧾 Comprovante</button>
           ${p.status!=='Entregue'?`<button class="btn2" onclick="entregarPedido(${p.id})">✅ Entregar</button>`:''}
           ${saldo>0?`<button class="btnWhats" onclick="receberPedido(${p.id})">💰 Receber</button>`:''}
-          ${p.whatsapp?`<button class="btnWhats" onclick="abrirWhats('${String(p.whatsapp).replace(/'/g,"")}','${String(p.cliente).replace(/'/g,"")}')">📱 WhatsApp</button>
-          <button class="btnWhats" onclick="pedidoPronto(${p.id})">🎁 Pedido pronto</button>`:''}
+          ${p.whatsapp?`<button class="btnWhats" onclick="abrirWhats('${String(p.whatsapp).replace(/'/g,"")}','${String(p.cliente).replace(/'/g,"")}')">📱 WhatsApp</button>`:''}
           <button class="btnDanger" onclick="excluirPedido(${p.id})">🗑️ Excluir</button>
         </div>
       </div>
     `;
   }).join('');
+}
+
+function calcularConsumo(produtoId,qtd){
+  const prod=produtos.find(p=>Number(p.id)===Number(produtoId));
+  return (prod?.receita||[]).map(r=>({insumoId:Number(r.insumoId),quantidade:Number(r.quantidade)*Number(qtd)})).filter(r=>r.quantidade>0);
+}
+function validarEstoqueParaTroca(antigo,novo){
+  for(const ins of insumos){
+    const devolve=antigo.filter(x=>Number(x.insumoId)===Number(ins.id)).reduce((a,x)=>a+Number(x.quantidade),0);
+    const usa=novo.filter(x=>Number(x.insumoId)===Number(ins.id)).reduce((a,x)=>a+Number(x.quantidade),0);
+    if(Number(ins.estoque||0)+devolve-usa < -0.000001){
+      alert(`Estoque insuficiente de "${ins.nome}". Disponível após estornar o pedido anterior: ${(Number(ins.estoque||0)+devolve).toLocaleString('pt-BR')} ${ins.unidade}. Necessário: ${usa.toLocaleString('pt-BR')} ${ins.unidade}.`);
+      abrir('insumos'); return false;
+    }
+  }
+  return true;
+}
+function aplicarTrocaConsumo(antigo,novo,pedidoId){
+  (antigo||[]).forEach(r=>{const i=insumos.find(x=>Number(x.id)===Number(r.insumoId));if(i){i.estoque=Number(i.estoque||0)+Number(r.quantidade);movimentos.unshift({id:Date.now()+Math.random(),insumoId:i.id,tipo:'estorno',quantidade:Number(r.quantidade),obs:`Estorno/ajuste do pedido ${pedidoId}`,data:new Date().toISOString()});}});
+  (novo||[]).forEach(r=>{const i=insumos.find(x=>Number(x.id)===Number(r.insumoId));if(i){i.estoque=Number(i.estoque||0)-Number(r.quantidade);movimentos.unshift({id:Date.now()+Math.random(),insumoId:i.id,tipo:'saida pedido',quantidade:Number(r.quantidade),obs:`Consumo do pedido ${pedidoId}`,data:new Date().toISOString()});}});
+}
+function renderReceitas(){
+  const sel=document.getElementById('receitaProduto');if(!sel)return;
+  const atual=sel.value;sel.innerHTML='<option value="">Selecione um produto</option>'+produtos.map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
+  if(produtos.some(p=>String(p.id)===String(atual)))sel.value=atual;
+  else if(produtos.length)sel.value=String(produtos[0].id);
+  mostrarReceita();
+}
+function mostrarReceita(){
+  const id=Number(document.getElementById('receitaProduto')?.value);const p=produtos.find(x=>Number(x.id)===id);const el=document.getElementById('editorReceita');if(!el)return;
+  if(!p){el.innerHTML='<p class="muted">Cadastre um produto para montar a ficha.</p>';return;}
+  if(!insumos.length){el.innerHTML='<p class="muted">Cadastre os insumos primeiro.</p>';return;}
+  el.innerHTML=insumos.map(i=>{const r=(p.receita||[]).find(x=>Number(x.insumoId)===Number(i.id));return `<div class="grid2" style="align-items:end"><div><label>${escapeHtml(i.nome)} (${escapeHtml(i.unidade)})</label><small class="muted">Estoque: ${Number(i.estoque||0).toLocaleString('pt-BR')}</small></div><div><label>Uso por produto</label><input type="number" min="0" step="0.001" id="rec_${i.id}" value="${r?Number(r.quantidade):0}"></div></div>`;}).join('')+'<div class="actions"><button class="btn" onclick="salvarReceita()">💾 Salvar ficha de consumo</button></div>';
+}
+function salvarReceita(){
+  const p=produtos.find(x=>Number(x.id)===Number(document.getElementById('receitaProduto').value));if(!p)return;
+  p.receita=insumos.map(i=>({insumoId:i.id,quantidade:Number(document.getElementById('rec_'+i.id)?.value||0)})).filter(r=>r.quantidade>0);
+  salvarDados();alert('Ficha de consumo salva! Os próximos pedidos usarão essa ficha.');
+}
+function limparInsumo(){editandoInsumo=null;['inNome','inEstoque','inMinimo','inCusto'].forEach(id=>document.getElementById(id).value='');document.getElementById('inUnidade').value='un';document.getElementById('btnInsumo').textContent='💾 Cadastrar insumo';}
+function salvarInsumo(){
+  const nome=document.getElementById('inNome').value.trim(),unidade=document.getElementById('inUnidade').value,estoque=Number(document.getElementById('inEstoque').value||0),minimo=Number(document.getElementById('inMinimo').value||0),custo=Number(document.getElementById('inCusto').value||0);
+  if(!nome){alert('Informe o nome do insumo.');return;}if(estoque<0||minimo<0||custo<0){alert('Use valores iguais ou maiores que zero.');return;}
+  if(editandoInsumo){const i=insumos.findIndex(x=>x.id===editandoInsumo);if(i>=0)insumos[i]={...insumos[i],nome,unidade,estoque,minimo,custo};}
+  else insumos.push({id:Date.now(),nome,unidade,estoque,minimo,custo});
+  salvarDados();limparInsumo();renderInsumos();renderReceitas();
+}
+function editarInsumo(id){const i=insumos.find(x=>x.id===id);if(!i)return;editandoInsumo=id;document.getElementById('inNome').value=i.nome;document.getElementById('inUnidade').value=i.unidade;document.getElementById('inEstoque').value=i.estoque;document.getElementById('inMinimo').value=i.minimo;document.getElementById('inCusto').value=i.custo;document.getElementById('btnInsumo').textContent='💾 Atualizar insumo';window.scrollTo({top:0,behavior:'smooth'});}
+function excluirInsumo(id){const i=insumos.find(x=>x.id===id);if(!i)return;if(movimentos.some(m=>Number(m.insumoId)===Number(id))||produtos.some(p=>(p.receita||[]).some(r=>Number(r.insumoId)===Number(id)))){alert('Este insumo já está ligado a movimentações ou fichas de consumo. Edite a ficha e mantenha o insumo cadastrado para preservar o histórico.');return;}if(confirm(`Excluir o insumo "${i.nome}"?`)){insumos=insumos.filter(x=>x.id!==id);salvarDados();renderInsumos();renderReceitas();}}
+function registrarMovimento(){const id=Number(document.getElementById('movInsumo').value),i=insumos.find(x=>Number(x.id)===id),q=Number(document.getElementById('movQtd').value),tipo=document.getElementById('movTipo').value,obs=document.getElementById('movObs').value.trim();if(!i||q<=0){alert('Selecione o insumo e informe uma quantidade válida.');return;}if(tipo==='saida'&&Number(i.estoque)<q){alert('Estoque insuficiente para essa saída.');return;}if(tipo==='entrada')i.estoque=Number(i.estoque||0)+q;else if(tipo==='saida')i.estoque=Number(i.estoque||0)-q;else i.estoque=q;movimentos.unshift({id:Date.now(),insumoId:i.id,tipo,quantidade:q,obs:obs||'Movimentação manual',data:new Date().toISOString()});document.getElementById('movQtd').value='';document.getElementById('movObs').value='';salvarDados();renderInsumos();renderReceitas();}
+function renderInsumos(){
+  const sel=document.getElementById('movInsumo');if(!sel)return;const atual=sel.value;sel.innerHTML=insumos.map(i=>`<option value="${i.id}">${escapeHtml(i.nome)} — ${Number(i.estoque||0).toLocaleString('pt-BR')} ${escapeHtml(i.unidade)}</option>`).join('');if(insumos.some(i=>String(i.id)===atual))sel.value=atual;
+  const el=document.getElementById('listaInsumos');el.innerHTML=insumos.length?insumos.map(i=>`<div class="order"><h3>${escapeHtml(i.nome)} ${Number(i.estoque||0)<=Number(i.minimo||0)?'<span class="badge pendente">Estoque baixo</span>':''}</h3><p>Saldo: <b>${Number(i.estoque||0).toLocaleString('pt-BR')} ${escapeHtml(i.unidade)}</b> | Mínimo: ${Number(i.minimo||0).toLocaleString('pt-BR')} ${escapeHtml(i.unidade)}</p><p>Custo unitário: ${money(i.custo)}</p><div class="actions"><button class="btn2" onclick="editarInsumo(${i.id})">✏️ Editar</button><button class="btnDanger" onclick="excluirInsumo(${i.id})">🗑️ Excluir</button></div></div>`).join(''):'<div class="empty">Nenhum insumo cadastrado.</div>';
+  const lm=document.getElementById('listaMovimentos');lm.innerHTML=movimentos.length?movimentos.slice(0,30).map(m=>{const i=insumos.find(x=>Number(x.id)===Number(m.insumoId));return `<p>${formatarData(String(m.data||'').slice(0,10))} — <b>${escapeHtml(i?.nome||'Insumo removido')}</b>: ${escapeHtml(m.tipo)} ${Number(m.quantidade).toLocaleString('pt-BR')} ${escapeHtml(i?.unidade||'')} <span class="muted">${escapeHtml(m.obs||'')}</span></p>`;}).join(''):'<p class="muted">Nenhuma movimentação registrada.</p>';
 }
 
 function calcProduto(){
@@ -634,6 +846,50 @@ function calcProduto(){
 
   document.getElementById('infoProduto').innerHTML=
     `Lucro por unidade: <b>${money(lucro)}</b><br>Margem: <b>${margem.toFixed(1)}%</b>`;
+}
+
+
+function carregarFotoProduto(event){
+  const file=event.target.files && event.target.files[0];
+  if(!file)return;
+  if(!file.type.startsWith('image/')){
+    alert('Selecione um arquivo de imagem.');
+    event.target.value='';
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=900;
+      const scale=Math.min(1,max/Math.max(img.width,img.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      fotoProdutoAtual=canvas.toDataURL('image/jpeg',0.78);
+      mostrarPreviewFotoProduto();
+    };
+    img.onerror=()=>alert('Não foi possível abrir essa imagem.');
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function mostrarPreviewFotoProduto(){
+  const el=document.getElementById('previewFotoProduto');
+  if(!el)return;
+  el.innerHTML=fotoProdutoAtual
+    ? `<img class="productPhotoPreview" src="${fotoProdutoAtual}" alt="Foto do produto"><br><button type="button" class="btn2" onclick="removerFotoProduto()">Remover foto</button>`
+    : '<span class="muted">Nenhuma foto selecionada.</span>';
+}
+
+function removerFotoProduto(){
+  fotoProdutoAtual='';
+  const input=document.getElementById('pfoto');
+  if(input)input.value='';
+  mostrarPreviewFotoProduto();
 }
 
 function limparProduto(){
@@ -665,7 +921,7 @@ function salvarProduto(){
   if(editandoProduto){
     const i=produtos.findIndex(p=>p.id===editandoProduto);
     if(i>=0){
-      produtos[i]={...produtos[i],nome,categoria,custo,preco};
+      produtos[i]={...produtos[i],nome,categoria,custo,preco,foto:fotoProdutoAtual};
     }
   }else{
     produtos.push({
@@ -683,6 +939,7 @@ function salvarProduto(){
   limparProduto();
   preencherProdutos();
   listarProdutos();
+  renderCatalogo();
   alert(estavaEditando ? 'Produto atualizado!' : 'Produto cadastrado!');
 }
 
@@ -711,6 +968,7 @@ function delProduto(id){
     salvarDados();
     preencherProdutos();
     listarProdutos();
+    renderCatalogo();
   }
 }
 
@@ -728,6 +986,7 @@ function listarProdutos(){
 
     return `
       <div class="order">
+        ${p.foto?`<img class="productPhotoPreview" src="${p.foto}" alt="${escapeHtml(p.nome)}">`:''}
         <h3>${escapeHtml(p.nome)}</h3>
         <p>Categoria: ${escapeHtml(p.categoria||'Não informada')}</p>
         <p>Custo: <b>${money(p.custo)}</b> | Venda: <b>${money(p.preco)}</b></p>
@@ -805,6 +1064,8 @@ function exportarBackup(){
   const dados={
     pedidos,
     produtos,
+    insumos,
+    movimentos,
     dataExportacao:new Date().toISOString()
   };
 
@@ -835,14 +1096,15 @@ function importarBackup(event){
       if(confirm('Importar este backup substituirá os dados atuais. Deseja continuar?')){
         pedidos=dados.pedidos;
         produtos=dados.produtos;
-        if(Array.isArray(dados.insumos)) insumos=dados.insumos;
+        insumos=Array.isArray(dados.insumos)?dados.insumos:[];
+        movimentos=Array.isArray(dados.movimentos)?dados.movimentos:[];
         salvarDados();
         atualizarDashboard();
         preencherProdutos();
         listarPedidos();
         listarProdutos();
-        listarInsumos();
-        preencherSelectInsumos();
+        renderInsumos();
+        renderReceitas();
         gerarRelatorio();
         alert('Backup importado com sucesso!');
       }
@@ -853,219 +1115,6 @@ function importarBackup(event){
 
   reader.readAsText(file);
   event.target.value='';
-}
-
-
-
-function custoUnitarioInsumo(i){return Number(i.quantidade)>0?Number(i.preco||0)/Number(i.quantidade):0;}
-function salvarInsumo(){
-  const id=document.getElementById('insumoEditId').value;
-  const nome=document.getElementById('insumoNome').value.trim();
-  const categoria=document.getElementById('insumoCategoria').value.trim();
-  const unidade=document.getElementById('insumoUnidade').value;
-  const preco=Number(document.getElementById('insumoPreco').value||0);
-  const quantidade=Number(document.getElementById('insumoQuantidade').value||0);
-  const obs=document.getElementById('insumoObs').value.trim();
-  if(!nome){alert('Informe o nome do insumo.');return;}
-  if(preco<0||quantidade<=0){alert('Informe preço válido e quantidade maior que zero.');return;}
-  const item={id:id?Number(id):Date.now(),nome,categoria,unidade,preco,quantidade,obs};
-  if(id){const ix=insumos.findIndex(x=>x.id===Number(id));if(ix>=0)insumos[ix]=item;}
-  else insumos.push(item);
-  salvarDados(); limparInsumo(); listarInsumos(); preencherSelectInsumos();
-  alert(id?'Insumo atualizado!':'Insumo cadastrado!');
-}
-function limparInsumo(){
-  ['insumoEditId','insumoNome','insumoCategoria','insumoPreco','insumoQuantidade','insumoObs'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('insumoUnidade').value='folha';
-  document.getElementById('btnSalvarInsumo').textContent='💾 Salvar insumo';
-}
-function editarInsumo(id){
-  const i=insumos.find(x=>x.id===id);if(!i)return;
-  document.getElementById('insumoEditId').value=i.id;
-  document.getElementById('insumoNome').value=i.nome||'';
-  document.getElementById('insumoCategoria').value=i.categoria||'';
-  document.getElementById('insumoUnidade').value=i.unidade||'unidade';
-  document.getElementById('insumoPreco').value=i.preco||0;
-  document.getElementById('insumoQuantidade').value=i.quantidade||1;
-  document.getElementById('insumoObs').value=i.obs||'';
-  document.getElementById('btnSalvarInsumo').textContent='💾 Atualizar insumo';
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-function excluirInsumo(id){
-  const i=insumos.find(x=>x.id===id);if(!i)return;
-  if(confirm(`Excluir o insumo "${i.nome}"?`)){
-    insumos=insumos.filter(x=>x.id!==id);salvarDados();listarInsumos();preencherSelectInsumos();
-    materiaisCalculadora=materiaisCalculadora.filter(m=>m.insumoId!==id);renderMateriaisProduto();atualizarResumoCusto();
-  }
-}
-function listarInsumos(){
-  const q=(document.getElementById('buscaInsumo')?.value||'').toLowerCase();
-  const lista=insumos.filter(i=>(i.nome+' '+(i.categoria||'')).toLowerCase().includes(q));
-  document.getElementById('resumoInsumos').innerHTML=`<b>${insumos.length}</b> insumos cadastrados`;
-  const el=document.getElementById('listaInsumos');
-  if(!lista.length){el.innerHTML='<div class="empty">Nenhum insumo encontrado.</div>';return;}
-  el.innerHTML=lista.map(i=>`
-    <div class="order">
-      <h3>${escapeHtml(i.nome)}</h3>
-      <p>Categoria: ${escapeHtml(i.categoria||'Não informada')} • Compra: ${money(i.preco)} por ${Number(i.quantidade)} ${escapeHtml(i.unidade||'unidade')}(s)</p>
-      <p><b>Custo por ${escapeHtml(i.unidade||'unidade')}:</b> ${money(custoUnitarioInsumo(i))}</p>
-      ${i.obs?`<p class="muted">${escapeHtml(i.obs)}</p>`:''}
-      <div class="actions"><button class="btn2" onclick="editarInsumo(${i.id})">✏️ Editar</button><button class="btnDanger" onclick="excluirInsumo(${i.id})">🗑️ Excluir</button></div>
-    </div>`).join('');
-}
-function preencherSelectInsumos(){
-  const s=document.getElementById('calcInsumo');if(!s)return;
-  const atual=s.value;
-  s.innerHTML='<option value="">Selecione um insumo</option>'+insumos.map(i=>`<option value="${i.id}">${escapeHtml(i.nome)} — ${money(custoUnitarioInsumo(i))}/${escapeHtml(i.unidade||'un.')}</option>`).join('');
-  if(insumos.some(i=>String(i.id)===String(atual)))s.value=atual;
-}
-function adicionarInsumoProduto(){
-  const id=Number(document.getElementById('calcInsumo').value);
-  const consumo=Number(document.getElementById('calcConsumo').value||0);
-  const i=insumos.find(x=>x.id===id);
-  if(!i){alert('Selecione um insumo.');return;}
-  if(consumo<=0){alert('Informe a quantidade usada por produto.');return;}
-  materiaisCalculadora.push({insumoId:id,consumo});
-  document.getElementById('calcConsumo').value='';
-  renderMateriaisProduto();atualizarResumoCusto();
-}
-function renderMateriaisProduto(){
-  const el=document.getElementById('listaMateriaisProduto');if(!el)return;
-  if(!materiaisCalculadora.length){el.innerHTML='<p class="muted">Nenhum material adicionado ainda.</p>';return;}
-  el.innerHTML=materiaisCalculadora.map((m,index)=>{
-    const i=insumos.find(x=>x.id===m.insumoId);if(!i)return '';
-    return `<div class="order"><p><b>${escapeHtml(i.nome)}</b> — ${m.consumo} ${escapeHtml(i.unidade||'unidade')}(s)</p><p>Custo no produto: <b>${money(m.consumo*custoUnitarioInsumo(i))}</b></p><button class="btnDanger" onclick="removerMaterialProduto(${index})">Remover</button></div>`;
-  }).join('');
-}
-function removerMaterialProduto(index){materiaisCalculadora.splice(index,1);renderMateriaisProduto();atualizarResumoCusto();}
-function atualizarResumoCusto(){
-  const materiais=materiaisCalculadora.reduce((s,m)=>{const i=insumos.find(x=>x.id===m.insumoId);return s+(i?m.consumo*custoUnitarioInsumo(i):0);},0);
-  const mao=Number(document.getElementById('calcMaoObra')?.value||0);
-  const outros=Number(document.getElementById('calcOutrosCustos')?.value||0);
-  const margem=Math.min(90,Math.max(0,Number(document.getElementById('calcMargem')?.value||0)))/100;
-  const venda=Number(document.getElementById('calcPrecoVenda')?.value||0);
-  const custo=materiais+mao+outros;
-  const sugerido=margem<1?custo/(1-margem):0;
-  const el=document.getElementById('resumoCustoProduto');if(!el)return;
-  el.innerHTML=`Materiais: <b>${money(materiais)}</b><br>Mão de obra: ${money(mao)}<br>Outros custos: ${money(outros)}<br><hr>Custo total por unidade: <b>${money(custo)}</b><br>Preço sugerido (${margem*100}% de margem): <b>${money(sugerido)}</b>${venda>0?`<br>Saldo ao vender por ${money(venda)}: <b>${money(venda-custo)}</b>`:''}`;
-}
-function salvarProdutoDaCalculadora(){
-  const nome=document.getElementById('calcNomeProduto').value.trim();
-  if(!nome){alert('Informe o nome do produto.');return;}
-  if(!materiaisCalculadora.length){alert('Adicione pelo menos um insumo.');return;}
-  const cm=materiaisCalculadora.reduce((s,m)=>{const i=insumos.find(x=>x.id===m.insumoId);return s+(i?m.consumo*custoUnitarioInsumo(i):0);},0);
-  const custo=cm+Number(document.getElementById('calcMaoObra').value||0)+Number(document.getElementById('calcOutrosCustos').value||0);
-  const margem=Math.min(90,Math.max(0,Number(document.getElementById('calcMargem').value||0)))/100;
-  const preco=Number(document.getElementById('calcPrecoVenda').value||0)||custo/(1-margem);
-  const existente=produtos.find(p=>p.nome.toLowerCase()===nome.toLowerCase());
-  if(existente){existente.custo=custo;existente.preco=preco;}
-  else produtos.push({id:Date.now(),nome,categoria:'Personalizados',custo,preco});
-  salvarDados();preencherProdutos();listarProdutos();
-  alert('Custo salvo no cadastro de produtos!');
-}
-
-function pedidoPronto(id){
-  const p=pedidos.find(x=>x.id===id);
-  if(!p)return;
-
-  if(!p.whatsapp){
-    alert('Este pedido não possui WhatsApp cadastrado.');
-    return;
-  }
-
-  let n=String(p.whatsapp).replace(/\D/g,'');
-  if(n.length===10 || n.length===11)n='55'+n;
-
-  const mensagem =
-`🌸 Olá, ${p.cliente}! Tudo bem?
-
-✨ Passando para avisar que seu pedido da Encanto Personalizados já está prontinho! 🥰
-
-📦 Pedido: ${p.produto}
-🔢 Quantidade: ${p.qtd} un.
-
-Seu pedido já está disponível para retirada/entrega. 💕
-
-Muito obrigada pela confiança e por escolher a Encanto Personalizados! 🩷
-
-Esperamos que você ame! ✨`;
-
-  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(mensagem),'_blank');
-}
-
-function gerarComprovante(id){
-  const p=pedidos.find(x=>x.id===id);
-  if(!p)return;
-
-  const saldo=Number(p.total||0)-Number(p.recebido||0);
-  const troco=Math.max(0,Number(p.recebido||0)-Number(p.total||0));
-  const dataPedido=p.dataPedido ? formatarData(p.dataPedido) : '';
-  const dataEntrega=p.dataEntrega ? formatarData(p.dataEntrega) : 'Não informada';
-
-  const win=window.open('','_blank');
-  if(!win){
-    alert('Permita pop-ups para gerar o comprovante.');
-    return;
-  }
-
-  win.document.write(`<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<title>Comprovante - Encanto Personalizados</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#eee;font-family:Arial,Helvetica,sans-serif;color:#4B3A45}
-.page{width:80mm;min-height:120mm;margin:20px auto;background:#fff;padding:12px;border:1px dashed #999}
-.logo{width:145px;max-height:65px;object-fit:contain;display:block;margin:0 auto 5px}
-h1{text-align:center;font-size:15px;margin:3px 0}
-.sub{text-align:center;font-size:10px;color:#735292;margin-bottom:8px}
-.title{text-align:center;font-weight:bold;font-size:12px;border-top:1px dashed #aaa;border-bottom:1px dashed #aaa;padding:6px 0;margin-bottom:7px}
-.row{font-size:10px;margin:4px 0}
-.line{border-top:1px dashed #aaa;margin:7px 0}
-table{width:100%;border-collapse:collapse;font-size:10px}
-th{text-align:left;border-bottom:1px solid #aaa;padding-bottom:3px}
-td{padding:4px 0;vertical-align:top}
-.right{text-align:right}
-.total{font-size:13px;font-weight:bold}
-.thanks{text-align:center;font-size:10px;margin-top:12px}
-.print{display:block;margin:12px auto;padding:10px 18px;border:0;border-radius:8px;background:#D96F91;color:#fff;font-weight:bold}
-@media print{
- body{background:#fff}
- .page{margin:0;border:0;width:80mm;min-height:auto}
- .print{display:none}
-}
-</style>
-</head>
-<body>
-<div class="page">
-  <img class="logo" src="./Untitled%20design.png?v=3" onerror="this.style.display='none'">
-  <h1>ENCANTO PERSONALIZADOS</h1>
-  <div class="sub">Presentes & Personalizados</div>
-  <div class="title">COMPROVANTE DE VENDA</div>
-  <div class="row"><b>Pedido:</b> ${p.id}</div>
-  <div class="row"><b>Data:</b> ${dataPedido}</div>
-  <div class="row"><b>Cliente:</b> ${escapeHtml(p.cliente)}</div>
-  ${p.whatsapp?`<div class="row"><b>WhatsApp:</b> ${escapeHtml(p.whatsapp)}</div>`:''}
-  <div class="line"></div>
-  <table>
-    <thead><tr><th>Qtd.</th><th>Produto</th><th class="right">Valor</th></tr></thead>
-    <tbody>${(Array.isArray(p.itens)&&p.itens.length?p.itens:[{qtd:p.qtd,produto:p.produto,total:p.total,valor:p.valor}]).map(i=>`<tr><td>${i.qtd}</td><td>${escapeHtml(i.produto)}</td><td class="right">${money(Number(i.qtd||0)*Number(i.valor!==undefined?i.valor:i.total||0))}</td></tr>`).join('')}</tbody>
-  </table>
-  <div class="line"></div>
-  <div class="row total">TOTAL: <span style="float:right">${money(p.total)}</span></div>
-  <div class="row">Pagamento: <b>${escapeHtml(p.pagamento||'Não informado')}</b></div>
-  <div class="row">Valor pago: <b>${money(p.recebido)}</b></div>
-  <div class="row">A receber: <b>${money(saldo)}</b></div>
-  ${troco>0?`<div class="row">Troco: <b>${money(troco)}</b></div>`:''}
-  <div class="row">Entrega: <b>${dataEntrega}</b></div>
-  ${p.obs?`<div class="row"><b>Obs.:</b> ${escapeHtml(p.obs)}</div>`:''}
-  <div class="thanks">💕 Obrigada pela preferência!<br>Sua compra foi preparada com muito carinho.</div>
-</div>
-<button class="print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
-</body>
-</html>`);
-  win.document.close();
 }
 
 function abrirWhats(numero,nome){
@@ -1086,6 +1135,35 @@ function formatarMes(chave){
   return `${nomes[Number(m)-1]} ${a}`;
 }
 
+
+function renderCatalogo(){
+  const el=document.getElementById('catalogoLista');
+  if(!el)return;
+  if(!produtos.length){
+    el.innerHTML='<div class="empty">Seu catálogo aparecerá aqui assim que cadastrar produtos na aba Produtos.</div>';
+    return;
+  }
+  const ordenados=[...produtos].sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'));
+  el.innerHTML=ordenados.map(p=>`
+    <article class="catalogItem">
+      ${p.foto?`<img class="catalogPhoto" src="${p.foto}" alt="${escapeHtml(p.nome||'Produto')}">`:''}
+      <h3>${escapeHtml(p.nome||'Produto')}</h3>
+      ${p.categoria?`<p><b>Categoria:</b> ${escapeHtml(p.categoria)}</p>`:''}
+      ${p.descricao?`<p>${escapeHtml(p.descricao)}</p>`:''}
+      <div class="catalogPrice">${Number(p.preco||0)>0?money(p.preco):'Consulte o preço'}</div>
+    </article>
+  `).join('');
+}
+
+function exportarCatalogoPDF(){
+  renderCatalogo();
+  if(!produtos.length){
+    alert('Cadastre pelo menos um produto antes de gerar o catálogo.');
+    return;
+  }
+  window.print();
+}
+
 function escapeHtml(text){
   return String(text??'')
     .replace(/&/g,'&amp;')
@@ -1096,17 +1174,19 @@ function escapeHtml(text){
 }
 
 document.getElementById('dataPedido').value=new Date().toISOString().slice(0,10);
-if(!document.querySelector('#itensPedido .itemPedido')) adicionarItemPedido();
 
+cadastrarModelosCatalogoNatal();
 preencherProdutos();
 atualizarDashboard();
 listarPedidos();
 listarProdutos();
-listarInsumos();
-preencherSelectInsumos();
+renderCatalogo();
+renderInsumos();
+renderReceitas();
 gerarRelatorio();
 calcProduto();
 calcPedido();
+mostrarPreviewFotoProduto();
 </script>
 
 </body>
